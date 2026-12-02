@@ -1,0 +1,2112 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SQL DDL Mystery: El Sabotaje de NeoCorp</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter (UI/Narrativa) y JetBrains Mono (Editor/Terminal SQL) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'Fira Code', 'monospace'],
+          },
+          colors: {
+            noir: {
+              950: '#090e1a',
+              900: '#0f172a',
+              800: '#1e293b',
+              700: '#334155',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Estilos personalizados para estética Noir Forense y scrollbars limpias */
+    body {
+      background-color: #0f172a;
+      color: #e2e8f0;
+      font-family: 'Inter', sans-serif;
+    }
+
+    /* Scrollbar sutil */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+
+    /* Animación de pulso para tablas actualizadas en el ERD */
+    @keyframes tableFlash {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); border-color: #10b981; }
+      70% { box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); border-color: #10b981; }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+    .table-updated {
+      animation: tableFlash 1.2s ease-out;
+    }
+
+    /* Efecto sutil de línea de escáner en el header */
+    .dossier-grid-bg {
+      background-image: radial-gradient(rgba(245, 158, 11, 0.08) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+
+    /* Animación de aparición suave para modales y notificaciones */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-up {
+      animation: fadeSlideUp 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-[#0f172a] text-slate-200 flex flex-col selection:bg-amber-500/30 selection:text-amber-200">
+
+  <!-- ==================== CABECERA / DOSSIER HEADER ==================== -->
+  <header class="sticky top-0 z-30 border-b border-slate-700/80 bg-[#0f172a]/95 backdrop-blur-md dossier-grid-bg">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <!-- Icono SVG Insignia Forense -->
+        <div class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-center shrink-0 shadow-lg shadow-amber-500/10">
+          <svg class="w-6 h-6 text-amber-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607zM10.5 7.5v6m3-3h-6" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white">
+              SQL DDL MYSTERY <span class="text-amber-400 font-semibold">| El Sabotaje de NeoCorp</span>
+            </h1>
+            <span class="px-2 py-0.5 text-[11px] font-mono font-semibold rounded-full bg-slate-800 border border-slate-600 text-amber-300">
+              CASO #NC-0314
+            </span>
+          </div>
+          <p class="text-xs text-slate-400">Laboratorio Forense MySQL DDL · 1º DAW (CREATE · ALTER · DROP · TRUNCATE)</p>
+        </div>
+      </div>
+
+      <!-- Indicadores rápidos y acciones globales -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-800/90 border border-slate-700 text-xs font-mono">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span class="text-slate-400">Progreso:</span>
+          <span id="header-progress-text" class="text-emerald-400 font-bold">0/7</span>
+        </div>
+
+        <button onclick="openCheatsheetModal()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs sm:text-sm font-medium text-amber-300 flex items-center gap-1.5 transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
+          </svg>
+          <span>Chuleta DDL</span>
+        </button>
+
+        <button onclick="openResetModal()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-rose-950/60 border border-slate-600 hover:border-rose-500/50 text-xs sm:text-sm font-medium text-slate-300 hover:text-rose-300 flex items-center gap-1.5 transition cursor-pointer" title="Reiniciar base de datos">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+          </svg>
+          <span class="hidden sm:inline">Reiniciar BD</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== BANNER DE NOTIFICACIÓN / TOAST ==================== -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-md pointer-events-none"></div>
+
+  <!-- ==================== CONTENIDO PRINCIPAL (2 COLUMNAS RESPONSIVE) ==================== -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+    <!-- ==================== COLUMNA IZQUIERDA: NARRATIVA, MISIONES Y ACUSACIÓN ==================== -->
+    <section class="lg:col-span-5 flex flex-col gap-5">
+
+      <!-- Tarjeta de Expediente del Caso -->
+      <div class="rounded-2xl bg-[#1e293b] border border-slate-700/80 shadow-xl overflow-hidden">
+        <div class="px-4 py-3 bg-slate-800/90 border-b border-slate-700 flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 text-[10px] font-mono uppercase tracking-wider font-bold rounded bg-rose-500/20 text-rose-300 border border-rose-500/40">
+              Confidencial
+            </span>
+            <h2 class="text-sm font-bold text-white uppercase tracking-wide">Expediente del Incidente</h2>
+          </div>
+          <span class="text-xs font-mono text-amber-400">03:14 AM</span>
+        </div>
+        <div class="p-4 text-sm text-slate-300 leading-relaxed space-y-2.5">
+          <p>
+            Anoche a las <strong class="text-amber-300 font-mono">03:14 AM</strong>, un empleado con credenciales internas saboteó la base de datos de producción de <strong class="text-white">NeoCorp</strong> horas antes de la auditoría anual.
+          </p>
+          <p>
+            El atacante borró la bóveda de evidencias, corrompió columnas clave, inyectó una tabla maliciosa y saturó los registros temporales. Como <strong class="text-emerald-400">Arquitecta Forense de BD</strong>, debes reparar el esquema usando sentencias <span class="font-mono text-amber-300">DDL</span> para desbloquear las pruebas y desenmascarar al culpable.
+          </p>
+        </div>
+      </div>
+
+      <!-- Panel de Misiones Progresivas -->
+      <div class="rounded-2xl bg-[#1e293b] border border-slate-700/80 shadow-xl overflow-hidden">
+        <div class="px-4 py-3 bg-slate-800/90 border-b border-slate-700">
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="text-sm font-bold text-white uppercase tracking-wide flex items-center gap-2">
+              <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              Misiones Forenses DDL
+            </h2>
+            <span id="missions-counter" class="text-xs font-mono font-bold text-amber-400 bg-amber-500/10 border border-amber-500/30 px-2.5 py-0.5 rounded-full">
+              0 / 7 completadas
+            </span>
+          </div>
+          <!-- Barra de Progreso -->
+          <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden border border-slate-700">
+            <div id="progress-bar" class="h-full bg-gradient-to-r from-amber-500 to-emerald-500 transition-all duration-500 rounded-full" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Misión Activa Destacada -->
+        <div id="active-mission-box" class="p-4 bg-gradient-to-br from-slate-800/90 to-slate-900/90 border-b border-slate-700">
+          <!-- Se rellena dinámicamente por JS -->
+        </div>
+
+        <!-- Lista compacta de las 7 misiones -->
+        <div class="p-3 max-h-[290px] overflow-y-auto space-y-1.5" id="missions-list">
+          <!-- Se rellena dinámicamente por JS -->
+        </div>
+      </div>
+
+      <!-- Panel de Acusación Final ("Emitir Orden de Detención") -->
+      <div id="accusation-panel" class="rounded-2xl bg-[#1e293b] border border-slate-700/80 shadow-xl overflow-hidden transition-all">
+        <div class="px-4 py-3 bg-slate-800/90 border-b border-slate-700 flex items-center justify-between">
+          <h2 class="text-sm font-bold text-white uppercase tracking-wide flex items-center gap-2">
+            <svg class="w-4 h-4 text-rose-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m0-10.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.75c0 5.592 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.57-.598-3.75h-.152c-3.196 0-6.1-1.249-8.25-3.286zm0 13.036h.008v.008H12v-.008z" />
+            </svg>
+            Emitir Orden de Detención
+          </h2>
+          <span id="accusation-status-badge" class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-slate-900 text-slate-400 border border-slate-700">
+            BLOQUEADO (0/7)
+          </span>
+        </div>
+
+        <!-- Estado Bloqueado -->
+        <div id="accusation-locked" class="p-4 text-center space-y-2">
+          <div class="w-10 h-10 mx-auto rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-500">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+            </svg>
+          </div>
+          <p class="text-xs text-slate-400">
+            Completa las <strong class="text-amber-300">7 misiones DDL</strong> para reconstruir todas las pruebas forenses y desbloquear la orden de detención.
+          </p>
+        </div>
+
+        <!-- Estado Desbloqueado -->
+        <div id="accusation-unlocked" class="hidden p-4 space-y-3">
+          <p class="text-xs text-slate-300 leading-relaxed">
+            ¡Esquema restaurado! Usa <code class="font-mono text-emerald-400">SELECT</code> sobre <code class="font-mono text-amber-300">empleados</code>, <code class="font-mono text-amber-300">accesos_servidor</code> y <code class="font-mono text-amber-300">pistas_forenses</code> para cruzar los datos y señalar al saboteador:
+          </p>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <select id="suspect-select" class="flex-1 bg-slate-900 border border-slate-600 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400">
+              <option value="">-- Selecciona al sospechoso --</option>
+              <option value="Elena Vance">Elena Vance (Sistemas)</option>
+              <option value="Marcos Soto">Marcos Soto (Ciberseguridad)</option>
+              <option value="Clara Méndez">Clara Méndez (Finanzas)</option>
+              <option value="Héctor Ruiz">Héctor Ruiz (Desarrollo)</option>
+              <option value="Sofía Navarro">Sofía Navarro (Ciberseguridad)</option>
+            </select>
+            <button onclick="submitAccusation()" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm transition shadow-lg shadow-amber-500/20 cursor-pointer shrink-0">
+              Acusar
+            </button>
+          </div>
+          <div id="accusation-feedback" class="hidden text-xs rounded-xl p-3 border"></div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ==================== COLUMNA DERECHA: ERD, EDITOR SQL Y CONSOLA ==================== -->
+    <section class="lg:col-span-7 flex flex-col gap-5">
+
+      <!-- 1. Visor de Esquema en Tiempo Real (ERD Interactivo) -->
+      <div class="rounded-2xl bg-[#1e293b] border border-slate-700/80 shadow-xl overflow-hidden">
+        <div class="px-4 py-3 bg-slate-800/90 border-b border-slate-700 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375m16.5 0v3.75m-16.5-3.75v3.75m16.5 0v3.75C20.25 16.153 16.556 18 12 18s-8.25-1.847-8.25-4.125v-3.75m16.5 0c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125" />
+            </svg>
+            <h2 class="text-sm font-bold text-white uppercase tracking-wide">Esquema en Tiempo Real (BD: neocorp)</h2>
+          </div>
+          <div class="flex items-center gap-2 text-[11px] font-mono text-slate-400">
+            <span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">PK</span>
+            <span class="px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/30">FK</span>
+            <span class="px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30">UQ</span>
+            <span class="px-1.5 py-0.5 rounded bg-slate-700 text-slate-300">NN</span>
+          </div>
+        </div>
+        <div id="erd-container" class="p-4 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+          <!-- Tarjetas de tablas generadas dinámicamente -->
+        </div>
+      </div>
+
+      <!-- 2. Editor SQL Interactivo -->
+      <div class="rounded-2xl bg-[#1e293b] border border-slate-700/80 shadow-xl overflow-hidden">
+        <div class="px-4 py-2.5 bg-slate-800/90 border-b border-slate-700 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="flex gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-rose-500/80"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-500/80"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500/80"></span>
+            </span>
+            <span class="text-xs font-mono font-semibold text-slate-300 ml-1">terminal_forense.sql (MySQL DDL)</span>
+          </div>
+          <span class="text-[11px] font-mono text-slate-400">Atajo: <kbd class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300">Ctrl</kbd> + <kbd class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300">Enter</kbd></span>
+        </div>
+
+        <div class="p-3 bg-[#090e1a]">
+          <textarea
+            id="sql-editor"
+            rows="5"
+            spellcheck="false"
+            placeholder="-- Escribe tu consulta SQL aquí (ej: SHOW TABLES; o SELECT * FROM pistas_forenses;)"
+            class="w-full bg-transparent text-emerald-300 placeholder-slate-600 font-mono text-sm leading-relaxed focus:outline-none resize-y min-h-[115px]"
+          >SHOW TABLES;</textarea>
+        </div>
+
+        <!-- Barra de acciones del editor -->
+        <div class="px-4 py-3 bg-slate-800/80 border-t border-slate-700 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="executeFromEditor()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm flex items-center gap-1.5 transition shadow-lg shadow-emerald-500/20 cursor-pointer">
+              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd" />
+              </svg>
+              Ejecutar SQL
+            </button>
+
+            <button onclick="clearEditor()" class="px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 font-medium text-xs sm:text-sm transition cursor-pointer">
+              Limpiar
+            </button>
+          </div>
+
+          <!-- Accesos rápidos útiles -->
+          <div class="flex flex-wrap items-center gap-1.5 text-xs font-mono">
+            <button onclick="insertQuickQuery('SHOW TABLES;')" class="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 text-slate-300 border border-slate-700 transition cursor-pointer">
+              SHOW TABLES
+            </button>
+            <button onclick="insertQuickQuery('SELECT * FROM pistas_forenses;')" class="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 text-amber-300 border border-amber-500/30 transition cursor-pointer">
+              Ver Pistas
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Consola de Salida / Resultados -->
+      <div class="rounded-2xl bg-[#1e293b] border border-slate-700/80 shadow-xl overflow-hidden flex flex-col">
+        <div class="px-4 py-2.5 bg-slate-800/90 border-b border-slate-700 flex items-center justify-between">
+          <h2 class="text-xs font-mono font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
+            <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 7.5l3 2.25-3 2.25m4.5 0h3m-9 8.25h13.5A2.25 2.25 0 0021 18V6a2.25 2.25 0 00-2.25-2.25H5.25A2.25 2.25 0 003 6v12a2.25 2.25 0 002.25 2.25z" />
+            </svg>
+            Consola de Salida
+          </h2>
+          <span id="query-stats-badge" class="text-[11px] font-mono text-slate-400">Consultas: 0</span>
+        </div>
+
+        <div id="console-output" class="p-4 bg-[#090e1a] min-h-[200px] max-h-[420px] overflow-auto font-mono text-xs sm:text-sm space-y-3">
+          <div class="text-slate-400">
+            <span class="text-emerald-400">mysql&gt;</span> Terminal forense inicializada. Conexión establecida con <span class="text-amber-300">neocorp_prod</span>.<br/>
+            <span class="text-slate-500">Pulsa "Ejecutar SQL" o Ctrl+Enter para lanzar tu primera consulta de reconocimiento.</span>
+          </div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- ==================== MODAL: CHULETA DDL ==================== -->
+  <div id="cheatsheet-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#1e293b] border border-slate-700 rounded-2xl max-w-3xl w-full max-h-[88vh] flex flex-col shadow-2xl animate-fade-up overflow-hidden">
+      <div class="px-5 py-4 bg-slate-800 border-b border-slate-700 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-white flex items-center gap-2">
+            <span class="text-amber-400">📘</span> Chuleta Rápida SQL DDL (Estándar MySQL)
+          </h3>
+          <p class="text-xs text-slate-400">Referencia rápida para 1º DAW: CREATE, ALTER, TRUNCATE y DROP</p>
+        </div>
+        <button onclick="closeCheatsheetModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-700 transition cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4 text-xs sm:text-sm">
+        <!-- CREATE TABLE -->
+        <div class="rounded-xl bg-slate-900/90 border border-slate-700 p-4">
+          <h4 class="font-bold text-emerald-400 font-mono mb-1.5">1. CREATE TABLE — Crear una nueva tabla</h4>
+          <p class="text-slate-400 text-xs mb-2">Define columnas, tipos de datos (INT, VARCHAR(n), TEXT, DATE...) y restricciones (PRIMARY KEY, AUTO_INCREMENT, NOT NULL, UNIQUE, DEFAULT, FOREIGN KEY).</p>
+          <pre class="bg-[#090e1a] p-3 rounded-lg border border-slate-800 text-emerald-300 font-mono text-xs overflow-x-auto">CREATE TABLE nombre_tabla (
+  id INT PRIMARY KEY AUTO_INCREMENT,
+  codigo VARCHAR(20) NOT NULL UNIQUE,
+  descripcion TEXT
+);</pre>
+        </div>
+
+        <!-- ALTER TABLE -->
+        <div class="rounded-xl bg-slate-900/90 border border-slate-700 p-4">
+          <h4 class="font-bold text-amber-400 font-mono mb-1.5">2. ALTER TABLE — Modificar la estructura de una tabla</h4>
+          <p class="text-slate-400 text-xs mb-2">Permite añadir, modificar, renombrar o eliminar columnas y restricciones sin borrar los datos existentes.</p>
+          <pre class="bg-[#090e1a] p-3 rounded-lg border border-slate-800 text-amber-200 font-mono text-xs overflow-x-auto">-- Añadir columna
+ALTER TABLE tabla ADD COLUMN nueva_col INT DEFAULT 1;
+
+-- Modificar tipo o restricción de columna
+ALTER TABLE tabla MODIFY COLUMN col_existente VARCHAR(45);
+
+-- Renombrar columna y cambiar tipo
+ALTER TABLE tabla CHANGE COLUMN viejo_nombre nuevo_nombre VARCHAR(50);
+
+-- Eliminar columna
+ALTER TABLE tabla DROP COLUMN columna_obsoleta;
+
+-- Renombrar tabla
+ALTER TABLE tabla RENAME TO nuevo_nombre_tabla;</pre>
+        </div>
+
+        <!-- TRUNCATE TABLE -->
+        <div class="rounded-xl bg-slate-900/90 border border-slate-700 p-4">
+          <h4 class="font-bold text-sky-400 font-mono mb-1.5">3. TRUNCATE TABLE — Vaciar datos conservando la estructura</h4>
+          <p class="text-slate-400 text-xs mb-2">Elimina TODAS las filas rápidamente y reinicia el contador <code class="font-mono">AUTO_INCREMENT</code>, pero <strong>la tabla y sus columnas siguen existiendo</strong>.</p>
+          <pre class="bg-[#090e1a] p-3 rounded-lg border border-slate-800 text-sky-300 font-mono text-xs overflow-x-auto">TRUNCATE TABLE nombre_tabla;</pre>
+        </div>
+
+        <!-- DROP TABLE -->
+        <div class="rounded-xl bg-slate-900/90 border border-slate-700 p-4">
+          <h4 class="font-bold text-rose-400 font-mono mb-1.5">4. DROP TABLE — Eliminar tabla por completo</h4>
+          <p class="text-slate-400 text-xs mb-2">Destruye tanto los datos como la definición estructural de la tabla en la base de datos.</p>
+          <pre class="bg-[#090e1a] p-3 rounded-lg border border-slate-800 text-rose-300 font-mono text-xs overflow-x-auto">DROP TABLE nombre_tabla;
+-- Variante segura:
+DROP TABLE IF EXISTS nombre_tabla;</pre>
+        </div>
+
+        <!-- Inspección -->
+        <div class="rounded-xl bg-slate-900/90 border border-slate-700 p-4">
+          <h4 class="font-bold text-purple-400 font-mono mb-1.5">5. Consultas de Inspección (Útiles para investigar)</h4>
+          <pre class="bg-[#090e1a] p-3 rounded-lg border border-slate-800 text-purple-300 font-mono text-xs overflow-x-auto">SHOW TABLES;
+DESCRIBE nombre_tabla;
+SELECT * FROM nombre_tabla;
+SELECT nombre, departamento FROM empleados WHERE nivel_acceso >= 4;</pre>
+        </div>
+      </div>
+
+      <div class="px-5 py-3 bg-slate-800 border-t border-slate-700 flex justify-end">
+        <button onclick="closeCheatsheetModal()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs sm:text-sm cursor-pointer">
+          Entendido
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CONFIRMACIÓN DE REINICIO ==================== -->
+  <div id="reset-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#1e293b] border border-slate-700 rounded-2xl max-w-md w-full p-5 shadow-2xl animate-fade-up space-y-4">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-rose-500/20 border border-rose-500/40 flex items-center justify-center shrink-0 text-rose-400">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+          </svg>
+        </div>
+        <div>
+          <h3 class="text-base font-bold text-white">¿Reiniciar la Base de Datos?</h3>
+          <p class="text-xs text-slate-400 mt-1 leading-relaxed">
+            Se restaurará el esquema inicial del incidente y el progreso de las misiones volverá a 0/7. Útil si borraste una tabla por accidente o quieres repetir la práctica.
+          </p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeResetModal()" class="px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold cursor-pointer">
+          Cancelar
+        </button>
+        <button onclick="confirmResetGame()" class="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-bold cursor-pointer">
+          Sí, reiniciar todo
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CASO RESUELTO (VICTORIA) ==================== -->
+  <div id="victory-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="bg-[#1e293b] border-2 border-emerald-500/60 rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl shadow-emerald-500/20 animate-fade-up">
+      <div class="p-6 bg-gradient-to-br from-emerald-950/80 via-slate-900 to-slate-900 text-center border-b border-slate-700">
+        <div class="w-16 h-16 mx-auto mb-3 rounded-2xl bg-emerald-500/20 border border-emerald-400/50 flex items-center justify-center text-3xl shadow-lg shadow-emerald-500/20">
+          🏆
+        </div>
+        <span class="px-3 py-1 rounded-full text-[11px] font-mono font-bold uppercase tracking-widest bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+          Caso Cerrado · Orden Ejecutada
+        </span>
+        <h3 class="text-2xl font-extrabold text-white mt-3">¡CASO RESUELTO!</h3>
+        <p class="text-sm text-slate-300 mt-1.5">
+          Has desenmascarado a <strong class="text-amber-300">Marcos Soto</strong> (Ciberseguridad), el único con <code class="font-mono text-emerald-300">nivel_acceso = 5</code> que accedió a las <code class="font-mono text-amber-300">03:14 AM</code> desde la IP interna <code class="font-mono text-amber-300">10.0.99.88</code>.
+        </p>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <!-- Estadísticas -->
+        <div class="grid grid-cols-3 gap-3 text-center">
+          <div class="p-3 rounded-xl bg-slate-900 border border-slate-700">
+            <div id="stat-queries" class="text-xl font-mono font-bold text-emerald-400">0</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">Consultas SQL</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-900 border border-slate-700">
+            <div id="stat-hints" class="text-xl font-mono font-bold text-amber-400">0</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">Pistas usadas</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-900 border border-slate-700">
+            <div id="stat-rank" class="text-sm font-bold text-sky-400 mt-1">Forense</div>
+            <div class="text-[11px] text-slate-400 mt-1">Rango DAW</div>
+          </div>
+        </div>
+
+        <!-- Resumen DDL Dominado -->
+        <div class="p-4 rounded-xl bg-slate-900/90 border border-slate-700 space-y-2">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-300">Competencias SQL DDL Dominadas:</h4>
+          <div class="grid grid-cols-2 gap-2 text-xs font-mono">
+            <div class="flex items-center gap-1.5 text-emerald-400"><span>✔</span> CREATE TABLE</div>
+            <div class="flex items-center gap-1.5 text-emerald-400"><span>✔</span> ALTER TABLE ADD</div>
+            <div class="flex items-center gap-1.5 text-emerald-400"><span>✔</span> ALTER TABLE MODIFY</div>
+            <div class="flex items-center gap-1.5 text-emerald-400"><span>✔</span> ALTER TABLE DROP</div>
+            <div class="flex items-center gap-1.5 text-emerald-400"><span>✔</span> TRUNCATE TABLE</div>
+            <div class="flex items-center gap-1.5 text-emerald-400"><span>✔</span> DROP TABLE</div>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row justify-end gap-2 pt-1">
+          <button onclick="closeVictoryModal()" class="px-4 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold text-xs sm:text-sm cursor-pointer">
+            Seguir explorando la BD
+          </button>
+          <button onclick="confirmResetGame()" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm cursor-pointer">
+            Reiniciar Reto
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== LÓGICA DEL JUEGO Y MOTOR SQL DDL ==================== -->
+  <script>
+    /*************************************************************************
+     * 1. ESTADO GLOBAL DE LA BASE DE DATOS Y DEL JUEGO
+     *************************************************************************/
+    let db = {};
+    let completedMissions = new Set();
+    let currentMissionIndex = 0; // 0..6 (7 misiones)
+    let hintLevelForMission = {}; // { missionId: 0 | 1 | 2 }
+    let stats = {
+      queriesExecuted: 0,
+      hintsUsed: 0,
+      logsTemporalesDroppedWarning: false,
+      caseSolved: false
+    };
+    let lastUpdatedTable = null;
+
+    /**
+     * Definición de las 7 misiones progresivas de SQL DDL.
+     */
+    const MISSIONS = [
+      {
+        id: 1,
+        tag: "INSPECCIÓN",
+        title: "Reconocimiento del Escenario",
+        description: "Inspecciona qué tablas existen en NeoCorp o lee el informe inicial en la tabla <code class='font-mono text-amber-300'>pistas_forenses</code>.",
+        objective: "Ejecuta <code class='font-mono text-emerald-300'>SHOW TABLES;</code> o <code class='font-mono text-emerald-300'>SELECT * FROM pistas_forenses;</code>.",
+        hint1: "Necesitas ver las tablas actuales de la base de datos o consultar las filas de la tabla 'pistas_forenses'. En MySQL se usa SHOW TABLES o SELECT.",
+        hint2: "SHOW TABLES;\n-- o bien:\nSELECT * FROM pistas_forenses;"
+      },
+      {
+        id: 2,
+        tag: "CREATE TABLE",
+        title: "Reconstruir la Bóveda de Evidencias",
+        description: "El saboteador eliminó la tabla <code class='font-mono text-amber-300'>evidencias</code>. Sin ella el sistema forense no puede registrar los hallazgos.",
+        objective: "Crea la tabla <code class='font-mono text-emerald-300'>evidencias</code> con: <code class='font-mono'>id</code> (INT PRIMARY KEY AUTO_INCREMENT), <code class='font-mono'>codigo</code> (VARCHAR(20) NOT NULL UNIQUE) y <code class='font-mono'>descripcion</code> (TEXT).",
+        hint1: "Usa la instrucción DDL CREATE TABLE definiendo las tres columnas separadas por comas con sus tipos de datos y restricciones (PRIMARY KEY, AUTO_INCREMENT, NOT NULL, UNIQUE).",
+        hint2: "CREATE TABLE evidencias (\n  id INT PRIMARY KEY AUTO_INCREMENT,\n  codigo VARCHAR(20) NOT NULL UNIQUE,\n  descripcion TEXT\n);"
+      },
+      {
+        id: 3,
+        tag: "ALTER · ADD",
+        title: "Restaurar Niveles de Autorización",
+        description: "La tabla <code class='font-mono text-amber-300'>empleados</code> carece de la columna que indica quién tiene privilegios de administrador en producción.",
+        objective: "Añade la columna <code class='font-mono text-emerald-300'>nivel_acceso</code> de tipo <code class='font-mono'>INT</code> a la tabla <code class='font-mono'>empleados</code> (puedes incluir DEFAULT 1).",
+        hint1: "Para añadir una nueva columna a una tabla que ya existe debes usar ALTER TABLE seguido de ADD COLUMN (o ADD).",
+        hint2: "ALTER TABLE empleados ADD COLUMN nivel_acceso INT DEFAULT 1;"
+      },
+      {
+        id: 4,
+        tag: "ALTER · MODIFY",
+        title: "Ampliar el Campo IP Recortado",
+        description: "El atacante redujo <code class='font-mono text-amber-300'>ip_origen</code> en <code class='font-mono'>accesos_servidor</code> a <code class='font-mono'>VARCHAR(5)</code>, cortando las direcciones IP reales.",
+        objective: "Modifica el tipo de <code class='font-mono text-emerald-300'>ip_origen</code> en <code class='font-mono'>accesos_servidor</code> a <code class='font-mono'>VARCHAR(45)</code> para restaurar las IPs completas.",
+        hint1: "Usa ALTER TABLE sobre 'accesos_servidor' con la cláusula MODIFY COLUMN (o CHANGE COLUMN) para ampliar el tamaño del VARCHAR a 45.",
+        hint2: "ALTER TABLE accesos_servidor MODIFY COLUMN ip_origen VARCHAR(45);"
+      },
+      {
+        id: 5,
+        tag: "ALTER · DROP",
+        title: "Purgar Columna Corrupta",
+        description: "La columna <code class='font-mono text-amber-300'>dato_basura</code> inyectada en <code class='font-mono'>accesos_servidor</code> bloquea el cruce automático de horarios del firewall.",
+        objective: "Elimina únicamente la columna <code class='font-mono text-emerald-300'>dato_basura</code> de la tabla <code class='font-mono'>accesos_servidor</code>.",
+        hint1: "¡No uses DROP TABLE! Para borrar solo una columna dentro de una tabla existente se usa ALTER TABLE ... DROP COLUMN.",
+        hint2: "ALTER TABLE accesos_servidor DROP COLUMN dato_basura;"
+      },
+      {
+        id: 6,
+        tag: "TRUNCATE TABLE",
+        title: "Vaciar Logs Saturados sin Destruir la Tabla",
+        description: "La tabla <code class='font-mono text-amber-300'>logs_temporales</code> está inundada de spam DDoS. Debes vaciarla por completo, pero <strong>manteniendo su estructura intacta</strong> porque el servidor sigue escribiendo en ella.",
+        objective: "Vacía todos los registros de <code class='font-mono text-emerald-300'>logs_temporales</code> usando <code class='font-mono'>TRUNCATE TABLE</code>.",
+        hint1: "Recuerda la diferencia clave en DDL: DROP TABLE elimina la tabla entera, mientras que TRUNCATE TABLE borra todas las filas y reinicia el AUTO_INCREMENT conservando la estructura.",
+        hint2: "TRUNCATE TABLE logs_temporales;"
+      },
+      {
+        id: 7,
+        tag: "DROP TABLE",
+        title: "Neutralizar la Puerta Trasera",
+        description: "El escáner forense ha aislado la tabla maliciosa <code class='font-mono text-amber-300'>puerta_trasera_x99</code> plantada por el saboteador.",
+        objective: "Elimina por completo la tabla <code class='font-mono text-emerald-300'>puerta_trasera_x99</code> de la base de datos.",
+        hint1: "Ahora sí debes destruir tanto los datos como la estructura de la tabla usando la sentencia DDL DROP TABLE.",
+        hint2: "DROP TABLE puerta_trasera_x99;"
+      }
+    ];
+
+    /**
+     * Inicializa (o reinicia) el estado de la base de datos NeoCorp.
+     */
+    function initDatabase() {
+      const spamLogs = [];
+      for (let i = 1; i <= 15; i++) {
+        const num = String(i).padStart(3, '0');
+        spamLogs.push({
+          id: i,
+          evento: `FLOOD_SPAM_OVERLOAD_PKT_#${num}_SATURACION`,
+          fecha: `2026-11-24 03:14:${String(10 + i).padStart(2, '0')}`
+        });
+      }
+
+      db = {
+        empleados: {
+          name: 'empleados',
+          autoIncrement: 6,
+          columns: [
+            { name: 'id', type: 'INT', nullable: false, primaryKey: true, autoIncrement: true, unique: false, defaultVal: null, fk: null },
+            { name: 'nombre', type: 'VARCHAR(50)', nullable: false, primaryKey: false, autoIncrement: false, unique: false, defaultVal: null, fk: null },
+            { name: 'departamento', type: 'VARCHAR(40)', nullable: true, primaryKey: false, autoIncrement: false, unique: false, defaultVal: null, fk: null },
+            { name: 'cod_emp', type: 'VARCHAR(10)', nullable: false, primaryKey: false, autoIncrement: false, unique: true, defaultVal: null, fk: null }
+          ],
+          rows: [
+            { id: 1, nombre: 'Elena Vance', departamento: 'Sistemas', cod_emp: 'EMP-101' },
+            { id: 2, nombre: 'Marcos Soto', departamento: 'Ciberseguridad', cod_emp: 'EMP-102' },
+            { id: 3, nombre: 'Clara Méndez', departamento: 'Finanzas', cod_emp: 'EMP-103' },
+            { id: 4, nombre: 'Héctor Ruiz', departamento: 'Desarrollo', cod_emp: 'EMP-104' },
+            { id: 5, nombre: 'Sofía Navarro', departamento: 'Ciberseguridad', cod_emp: 'EMP-105' }
+          ]
+        },
+        accesos_servidor: {
+          name: 'accesos_servidor',
+          autoIncrement: 7,
+          columns: [
+            { name: 'id', type: 'INT', nullable: false, primaryKey: true, autoIncrement: true, unique: false, defaultVal: null, fk: null },
+            { name: 'empleado_id', type: 'INT', nullable: false, primaryKey: false, autoIncrement: false, unique: false, defaultVal: null, fk: { table: 'empleados', column: 'id' } },
+            { name: 'hora_acceso', type: 'VARCHAR(20)', nullable: false, primaryKey: false, autoIncrement: false, unique: false, defaultVal: null, fk: null },
+            { name: 'ip_origen', type: 'VARCHAR(5)', nullable: true, primaryKey: false, autoIncrement: false, unique: false, defaultVal: null, fk: null },
+            { name: 'dato_basura', type: 'VARCHAR(50)', nullable: true, primaryKey: false, autoIncrement: false, unique: false, defaultVal: null, fk: null }
+          ],
+          rows: [
+            { id: 1, empleado_id: 3, hora_acceso: '01:45 AM', ip_origen: '192.1', dato_basura: 'ERR_#99A_CORRUPT' },
+            { id: 2, empleado_id: 1, hora_acceso: '03:14 AM', ip_origen: '10.0.', dato_basura: 'ERR_#42X_CORRUPT' },
+            { id: 3, empleado_id: 2, hora_acceso: '03:14 AM', ip_origen: '10.0.', dato_basura: 'ERR_#88Z_CORRUPT' },
+            { id: 4, empleado_id: 4, hora_acceso: '03:14 AM', ip_origen: '10.0.', dato_basura: 'ERR_#11B_CORRUPT' },
+            { id: 5, empleado_id: 5, hora_acceso: '02:50 AM', ip_origen: '10.0.', dato_basura: 'ERR_#77K_CORRUPT' },
+            { id: 6, empleado_id: 2, hora_acceso: '03:19 AM', ip_origen: '10.0.', dato_basura: 'ERR_#00F_CORRUPT' }
+          ]
+        },
+        logs_temporales: {
+          name: 'logs_temporales',
+          autoIncrement: 16,
+          overloaded: true,
+          columns: [
+            { name: 'id', type: 'INT', nullable: false, primaryKey: true, autoIncrement: true, unique: false, defaultVal: null, fk: null },
+            { name: 'evento', type: 'VARCHAR(100)', nullable: false, primaryKey: false, autoIncrement: false, unique: false, defaultVal: null, fk: null },
+            { name: 'fecha', type: 'VARCHAR(20)', nullable: false, primaryKey: false, autoIncrement: false, unique: false, defaultVal: null, fk: null }
+          ],
+          rows: spamLogs
+        },
+        puerta_trasera_x99: {
+          name: 'puerta_trasera_x99',
+          autoIncrement: 3,
+          malicious: true,
+          columns: [
+            { name: 'id', type: 'INT', nullable: false, primaryKey: true, autoIncrement: true, unique: false, defaultVal: null, fk: null },
+            { name: 'payload', type: 'TEXT', nullable: false, primaryKey: false, autoIncrement: false, unique: false, defaultVal: null, fk: null }
+          ],
+          rows: [
+            { id: 1, payload: 'EXEC_DROP_TABLE_EVIDENCIAS; INJECT_CORRUPT_COL;' },
+            { id: 2, payload: 'TRUNCATE_IP_VARCHAR_5; FLOOD_LOGS_TEMPORALES;' }
+          ]
+        },
+        pistas_forenses: {
+          name: 'pistas_forenses',
+          autoIncrement: 2,
+          columns: [
+            { name: 'id', type: 'INT', nullable: false, primaryKey: true, autoIncrement: true, unique: false, defaultVal: null, fk: null },
+            { name: 'mision', type: 'INT', nullable: false, primaryKey: false, autoIncrement: false, unique: false, defaultVal: null, fk: null },
+            { name: 'mensaje', type: 'TEXT', nullable: false, primaryKey: false, autoIncrement: false, unique: false, defaultVal: null, fk: null }
+          ],
+          rows: [
+            {
+              id: 1,
+              mision: 1,
+              mensaje: '[INFORME INICIAL] Sabotaje detectado a las 03:14 AM. El atacante eliminó la tabla evidencias, alteró accesos_servidor, saturó logs_temporales y dejó puerta_trasera_x99. Repara el esquema con DDL para recuperar las pruebas.'
+            }
+          ]
+        }
+      };
+
+      completedMissions = new Set();
+      currentMissionIndex = 0;
+      hintLevelForMission = {};
+      stats = {
+        queriesExecuted: 0,
+        hintsUsed: 0,
+        logsTemporalesDroppedWarning: false,
+        caseSolved: false
+      };
+      lastUpdatedTable = null;
+    }
+
+    /*************************************************************************
+     * 2. MOTOR SQL DDL / CONSULTAS EN JAVASCRIPT PURO (ESTÁNDAR MYSQL)
+     *************************************************************************/
+
+    /**
+     * Limpia comentarios SQL (-- y /* ... *\/) y normaliza espacios externos.
+     */
+    function sanitizeSQL(raw) {
+      let cleaned = raw
+        .replace(/\/\*[\s\S]*?\*\//g, ' ')
+        .replace(/--[^\n]*/g, ' ')
+        .trim();
+      return cleaned;
+    }
+
+    /**
+     * Divide un texto SQL por comas de nivel superior (ignorando comas dentro de paréntesis o comillas).
+     */
+    function splitTopLevelCommas(str) {
+      const parts = [];
+      let current = '';
+      let depth = 0;
+      let inSingle = false;
+      let inDouble = false;
+
+      for (let i = 0; i < str.length; i++) {
+        const ch = str[i];
+        if (ch === "'" && !inDouble) inSingle = !inSingle;
+        else if (ch === '"' && !inSingle) inDouble = !inDouble;
+        else if (!inSingle && !inDouble) {
+          if (ch === '(') depth++;
+          else if (ch === ')') depth--;
+          else if (ch === ',' && depth === 0) {
+            if (current.trim()) parts.push(current.trim());
+            current = '';
+            continue;
+          }
+        }
+        current += ch;
+      }
+      if (current.trim()) parts.push(current.trim());
+      return parts;
+    }
+
+    /**
+     * Limpia identificadores (quita backticks ` y pasa a minúsculas para búsqueda MySQL insensible).
+     */
+    function cleanIdent(name) {
+      return name.trim().replace(/^`|`$/g, '').toLowerCase();
+    }
+
+    /**
+     * Busca una tabla en `db` de forma insensible a mayúsculas.
+     */
+    function findTable(name) {
+      const target = cleanIdent(name);
+      const key = Object.keys(db).find(k => k.toLowerCase() === target);
+      return key ? db[key] : null;
+    }
+
+    /**
+     * Parsea la definición de una columna SQL: nombre, tipo y restricciones.
+     */
+    function parseColumnDefinition(defStr) {
+      const s = defStr.trim();
+      // Extraer nombre de columna y tipo de dato (incluyendo tamaños como VARCHAR(45) o DECIMAL(10,2))
+      const match = s.match(/^(`?[a-zA-Z_][a-zA-Z0-9_]*`?)\s+([a-zA-Z]+(?:\s*\(\s*\d+(?:\s*,\s*\d+)?\s*\))?)(.*)$/i);
+      if (!match) {
+        throw new Error(`Sintaxis de columna inválida: "${defStr}". Formato esperado: nombre_columna TIPO [restricciones].`);
+      }
+
+      const colName = cleanIdent(match[1]);
+      const rawType = match[2].replace(/\s+/g, '').toUpperCase();
+      const rest = (match[3] || '').trim();
+
+      // Validar tipo de dato soportado
+      const baseType = rawType.replace(/\(.*\)/, '');
+      const validTypes = ['INT', 'INTEGER', 'BIGINT', 'SMALLINT', 'TINYINT', 'VARCHAR', 'CHAR', 'TEXT', 'DATE', 'DATETIME', 'TIMESTAMP', 'BOOLEAN', 'BOOL', 'DECIMAL', 'NUMERIC', 'FLOAT', 'DOUBLE'];
+      if (!validTypes.includes(baseType)) {
+        throw new Error(`Tipo de dato no reconocido: "${rawType}". Usa tipos estándar de MySQL como INT, VARCHAR(n), TEXT, DATE, DATETIME, BOOLEAN o DECIMAL(p,s).`);
+      }
+
+      const upperRest = rest.toUpperCase();
+      const primaryKey = /\bPRIMARY\s+KEY\b/.test(upperRest);
+      const autoIncrement = /\bAUTO_INCREMENT\b/.test(upperRest);
+      const unique = /\bUNIQUE\b/.test(upperRest);
+      const notNull = /\bNOT\s+NULL\b/.test(upperRest) || primaryKey;
+
+      // Extraer DEFAULT valor
+      let defaultVal = null;
+      const defMatch = rest.match(/\bDEFAULT\s+('[^']*'|"[^"]*"|[a-zA-Z0-9_.\-]+)/i);
+      if (defMatch) {
+        defaultVal = defMatch[1].replace(/^['"]|['"]$/g, '');
+        if (/^-?\d+$/.test(defaultVal)) defaultVal = parseInt(defaultVal, 10);
+        else if (/^-?\d+\.\d+$/.test(defaultVal)) defaultVal = parseFloat(defaultVal);
+        else if (defaultVal.toUpperCase() === 'NULL') defaultVal = null;
+      }
+
+      // Extraer REFERENCES inline opcional
+      let fk = null;
+      const refMatch = rest.match(/\bREFERENCES\s+(`?[a-zA-Z_][a-zA-Z0-9_]*`?)\s*\(\s*(`?[a-zA-Z_][a-zA-Z0-9_]*`?)\s*\)/i);
+      if (refMatch) {
+        fk = { table: cleanIdent(refMatch[1]), column: cleanIdent(refMatch[2]) };
+      }
+
+      return {
+        name: colName,
+        type: rawType === 'INTEGER' ? 'INT' : rawType,
+        nullable: !notNull,
+        primaryKey,
+        autoIncrement,
+        unique,
+        defaultVal,
+        fk
+      };
+    }
+
+    /**
+     * Ejecuta una única sentencia SQL y devuelve un objeto resultado estructurado.
+     */
+    function executeSingleStatement(rawStmt) {
+      const stmt = rawStmt.trim().replace(/;+\s*$/, '').trim();
+      if (!stmt) return null;
+
+      const upper = stmt.toUpperCase();
+
+      // 1. SHOW TABLES
+      if (/^SHOW\s+TABLES$/i.test(stmt)) {
+        const rows = Object.values(db).map(t => ({
+          Tables_in_neocorp: t.name,
+          Filas: t.rows.length,
+          Estado: t.malicious ? '⚠ SOSPECHOSA' : (t.overloaded && t.rows.length > 0 ? '⚠ SATURADA' : 'OK')
+        }));
+        return {
+          type: 'table',
+          command: 'SHOW_TABLES',
+          columns: ['Tables_in_neocorp', 'Filas', 'Estado'],
+          rows,
+          message: `${rows.length} tabla(s) encontradas en la base de datos 'neocorp'.`
+        };
+      }
+
+      // 2. DESCRIBE / DESC <tabla>
+      const descMatch = stmt.match(/^(?:DESCRIBE|DESC)\s+(`?[a-zA-Z_][a-zA-Z0-9_]*`?)$/i);
+      if (descMatch) {
+        const table = findTable(descMatch[1]);
+        if (!table) {
+          throw new Error(`La tabla '${cleanIdent(descMatch[1])}' no existe en la base de datos.`);
+        }
+        const rows = table.columns.map(c => ({
+          Field: c.name,
+          Type: c.type,
+          Null: c.nullable ? 'YES' : 'NO',
+          Key: c.primaryKey ? 'PRI' : (c.unique ? 'UNI' : (c.fk ? 'MUL' : '')),
+          Default: c.defaultVal !== null ? String(c.defaultVal) : 'NULL',
+          Extra: c.autoIncrement ? 'auto_increment' : (c.fk ? `FK -> ${c.fk.table}(${c.fk.column})` : '')
+        }));
+        return {
+          type: 'table',
+          command: 'DESCRIBE',
+          tableName: table.name,
+          columns: ['Field', 'Type', 'Null', 'Key', 'Default', 'Extra'],
+          rows,
+          message: `Estructura de la tabla '${table.name}' (${rows.length} columnas).`
+        };
+      }
+
+      // 3. SELECT ... FROM <tabla> [JOIN ...] [WHERE ...] [ORDER BY ...]
+      if (/^SELECT\b/i.test(stmt)) {
+        return handleSelect(stmt);
+      }
+
+      // 4. CREATE TABLE [IF NOT EXISTS] <tabla> (...)
+      if (/^CREATE\s+TABLE\b/i.test(stmt)) {
+        return handleCreateTable(stmt);
+      }
+
+      // 5. ALTER TABLE <tabla> ...
+      if (/^ALTER\s+TABLE\b/i.test(stmt)) {
+        return handleAlterTable(stmt);
+      }
+
+      // 6. TRUNCATE [TABLE] <tabla>
+      const truncMatch = stmt.match(/^TRUNCATE\s+(?:TABLE\s+)?(`?[a-zA-Z_][a-zA-Z0-9_]*`?)$/i);
+      if (truncMatch) {
+        const table = findTable(truncMatch[1]);
+        if (!table) {
+          throw new Error(`No se puede truncar: la tabla '${cleanIdent(truncMatch[1])}' no existe.`);
+        }
+        const prevCount = table.rows.length;
+        table.rows = [];
+        table.autoIncrement = 1;
+        table.overloaded = false;
+        lastUpdatedTable = table.name;
+        return {
+          type: 'ddl',
+          command: 'TRUNCATE',
+          tableName: table.name,
+          message: `TRUNCATE TABLE completado: se vaciaron ${prevCount} filas de '${table.name}'. La estructura de la tabla permanece intacta y AUTO_INCREMENT se reinició a 1.`
+        };
+      }
+
+      // 7. DROP TABLE [IF EXISTS] <tabla>
+      const dropMatch = stmt.match(/^DROP\s+TABLE\s+(?:(IF\s+EXISTS)\s+)?(`?[a-zA-Z_][a-zA-Z0-9_]*`?)$/i);
+      if (dropMatch) {
+        const ifExists = Boolean(dropMatch[1]);
+        const targetName = cleanIdent(dropMatch[2]);
+        const table = findTable(targetName);
+
+        if (!table) {
+          if (ifExists) {
+            return {
+              type: 'ddl',
+              command: 'DROP_TABLE',
+              tableName: targetName,
+              message: `Aviso: la tabla '${targetName}' no existía (IF EXISTS evitó el error).`
+            };
+          }
+          throw new Error(`No se puede eliminar: la tabla '${targetName}' no existe.`);
+        }
+
+        // Protección pedagógica si borra tablas esenciales del caso
+        if (['empleados', 'accesos_servidor', 'pistas_forenses'].includes(table.name)) {
+          throw new Error(`¡Bloqueo forense! No deberías eliminar '${table.name}' porque contiene pruebas esenciales del caso. Si quieres reiniciar, usa el botón "Reiniciar BD".`);
+        }
+
+        delete db[table.name];
+        lastUpdatedTable = null;
+
+        // Advertencia didáctica especial si el alumno borra logs_temporales con DROP en lugar de TRUNCATE
+        if (table.name === 'logs_temporales' && !completedMissions.has(6)) {
+          stats.logsTemporalesDroppedWarning = true;
+          return {
+            type: 'warning',
+            command: 'DROP_TABLE',
+            tableName: 'logs_temporales',
+            showRestoreLogsBtn: true,
+            message: `¡CUIDADO DIDÁCTICO! Has usado DROP TABLE sobre 'logs_temporales', lo que ha destruido su estructura y el servidor ha dejado de registrar logs. En la Misión 6 necesitabas TRUNCATE TABLE (que vacía las filas pero conserva la tabla). Puedes recrearla con CREATE TABLE o pulsar el botón inferior para restaurarla.`
+          };
+        }
+
+        return {
+          type: 'ddl',
+          command: 'DROP_TABLE',
+          tableName: table.name,
+          message: `DROP TABLE completado: la tabla '${table.name}' y toda su estructura han sido eliminadas permanentemente del esquema.`
+        };
+      }
+
+      // Mensajes didácticos si intenta sentencias no DDL/soportadas
+      if (/^(DELETE|UPDATE|INSERT)\b/i.test(stmt)) {
+        throw new Error(`Esta terminal forense está enfocada en DDL (CREATE, ALTER, TRUNCATE, DROP) y consultas de lectura (SELECT, SHOW TABLES, DESCRIBE). Para vaciar una tabla en DDL usa TRUNCATE TABLE.`);
+      }
+
+      throw new Error(`Sentencia SQL no reconocida o sintaxis incompleta: "${stmt}". Consulta la "Chuleta DDL" para ver ejemplos válidos de MySQL.`);
+    }
+
+    /**
+     * Manejador de CREATE TABLE [IF NOT EXISTS] <tabla> ( ... )
+     */
+    function handleCreateTable(stmt) {
+      const match = stmt.match(/^CREATE\s+TABLE\s+(?:(IF\s+NOT\s+EXISTS)\s+)?(`?[a-zA-Z_][a-zA-Z0-9_]*`?)\s*\(([\s\S]+)\)$/i);
+      if (!match) {
+        throw new Error(`Sintaxis incorrecta en CREATE TABLE. Ejemplo: CREATE TABLE evidencias (id INT PRIMARY KEY AUTO_INCREMENT, codigo VARCHAR(20) NOT NULL UNIQUE, descripcion TEXT);`);
+      }
+
+      const ifNotExists = Boolean(match[1]);
+      const tableName = cleanIdent(match[2]);
+      const body = match[3].trim();
+
+      if (findTable(tableName)) {
+        if (ifNotExists) {
+          return {
+            type: 'ddl',
+            command: 'CREATE_TABLE',
+            tableName,
+            message: `La tabla '${tableName}' ya existía (IF NOT EXISTS aplicado).`
+          };
+        }
+        throw new Error(`La tabla '${tableName}' ya existe en la base de datos.`);
+      }
+
+      const items = splitTopLevelCommas(body);
+      if (items.length === 0) {
+        throw new Error(`Debes definir al menos una columna dentro de los paréntesis de CREATE TABLE.`);
+      }
+
+      const columns = [];
+      const tableConstraints = [];
+
+      for (const item of items) {
+        // Detectar restricciones a nivel de tabla (PRIMARY KEY, FOREIGN KEY, UNIQUE, CONSTRAINT)
+        if (/^(?:CONSTRAINT\s+\S+\s+)?(?:PRIMARY\s+KEY|FOREIGN\s+KEY|UNIQUE)\b/i.test(item)) {
+          tableConstraints.push(item);
+        } else {
+          const col = parseColumnDefinition(item);
+          if (columns.some(c => c.name === col.name)) {
+            throw new Error(`Columna duplicada '${col.name}' en CREATE TABLE.`);
+          }
+          columns.push(col);
+        }
+      }
+
+      // Aplicar restricciones a nivel de tabla
+      for (const tc of tableConstraints) {
+        const pkM = tc.match(/PRIMARY\s+KEY\s*\(\s*([^)]+)\s*\)/i);
+        if (pkM) {
+          pkM[1].split(',').forEach(cn => {
+            const col = columns.find(c => c.name === cleanIdent(cn));
+            if (!col) throw new Error(`PRIMARY KEY referencia a una columna inexistente: '${cn.trim()}'.`);
+            col.primaryKey = true;
+            col.nullable = false;
+          });
+          continue;
+        }
+        const uqM = tc.match(/UNIQUE\s*\(\s*([^)]+)\s*\)/i);
+        if (uqM) {
+          uqM[1].split(',').forEach(cn => {
+            const col = columns.find(c => c.name === cleanIdent(cn));
+            if (!col) throw new Error(`UNIQUE referencia a una columna inexistente: '${cn.trim()}'.`);
+            col.unique = true;
+          });
+          continue;
+        }
+        const fkM = tc.match(/FOREIGN\s+KEY\s*\(\s*(`?[a-zA-Z_][a-zA-Z0-9_]*`?)\s*\)\s*REFERENCES\s+(`?[a-zA-Z_][a-zA-Z0-9_]*`?)\s*\(\s*(`?[a-zA-Z_][a-zA-Z0-9_]*`?)\s*\)/i);
+        if (fkM) {
+          const col = columns.find(c => c.name === cleanIdent(fkM[1]));
+          if (!col) throw new Error(`FOREIGN KEY referencia a una columna inexistente: '${fkM[1]}'.`);
+          col.fk = { table: cleanIdent(fkM[2]), column: cleanIdent(fkM[3]) };
+        }
+      }
+
+      db[tableName] = {
+        name: tableName,
+        autoIncrement: 1,
+        columns,
+        rows: []
+      };
+      lastUpdatedTable = tableName;
+
+      return {
+        type: 'ddl',
+        command: 'CREATE_TABLE',
+        tableName,
+        message: `CREATE TABLE completado: tabla '${tableName}' creada con ${columns.length} columna(s) (${columns.map(c => c.name).join(', ')}).`
+      };
+    }
+
+    /**
+     * Manejador de ALTER TABLE <tabla> <acción>
+     */
+    function handleAlterTable(stmt) {
+      const match = stmt.match(/^ALTER\s+TABLE\s+(`?[a-zA-Z_][a-zA-Z0-9_]*`?)\s+([\s\S]+)$/i);
+      if (!match) {
+        throw new Error(`Sintaxis incorrecta en ALTER TABLE. Especifica la tabla y la acción (ADD, MODIFY, CHANGE, DROP, RENAME).`);
+      }
+
+      const table = findTable(match[1]);
+      if (!table) {
+        throw new Error(`No se puede alterar: la tabla '${cleanIdent(match[1])}' no existe.`);
+      }
+
+      const actionStr = match[2].trim();
+
+      // A) RENAME [TO | AS] <nuevo_nombre>
+      const renameMatch = actionStr.match(/^RENAME\s+(?:(?:TO|AS)\s+)?(`?[a-zA-Z_][a-zA-Z0-9_]*`?)$/i);
+      if (renameMatch) {
+        const newName = cleanIdent(renameMatch[1]);
+        if (findTable(newName)) throw new Error(`Ya existe una tabla llamada '${newName}'.`);
+        const oldName = table.name;
+        delete db[oldName];
+        table.name = newName;
+        db[newName] = table;
+        lastUpdatedTable = newName;
+        return {
+          type: 'ddl',
+          command: 'ALTER_RENAME',
+          tableName: newName,
+          message: `ALTER TABLE completado: tabla '${oldName}' renombrada a '${newName}'.`
+        };
+      }
+
+      // B) ADD [CONSTRAINT name] FOREIGN KEY (col) REFERENCES otra(col)
+      const addFkMatch = actionStr.match(/^ADD\s+(?:CONSTRAINT\s+`?[a-zA-Z_][a-zA-Z0-9_]*`?\s+)?FOREIGN\s+KEY\s*\(\s*(`?[a-zA-Z_][a-zA-Z0-9_]*`?)\s*\)\s*REFERENCES\s+(`?[a-zA-Z_][a-zA-Z0-9_]*`?)\s*\(\s*(`?[a-zA-Z_][a-zA-Z0-9_]*`?)\s*\)$/i);
+      if (addFkMatch) {
+        const colName = cleanIdent(addFkMatch[1]);
+        const col = table.columns.find(c => c.name === colName);
+        if (!col) throw new Error(`La columna '${colName}' no existe en '${table.name}'.`);
+        col.fk = { table: cleanIdent(addFkMatch[2]), column: cleanIdent(addFkMatch[3]) };
+        lastUpdatedTable = table.name;
+        return {
+          type: 'ddl',
+          command: 'ALTER_ADD_CONSTRAINT',
+          tableName: table.name,
+          message: `ALTER TABLE completado: clave foránea añadida en '${table.name}.${colName}' -> ${col.fk.table}(${col.fk.column}).`
+        };
+      }
+
+      // C) ADD [CONSTRAINT name] UNIQUE (col)
+      const addUqMatch = actionStr.match(/^ADD\s+(?:CONSTRAINT\s+`?[a-zA-Z_][a-zA-Z0-9_]*`?\s+)?UNIQUE\s*\(\s*(`?[a-zA-Z_][a-zA-Z0-9_]*`?)\s*\)$/i);
+      if (addUqMatch) {
+        const colName = cleanIdent(addUqMatch[1]);
+        const col = table.columns.find(c => c.name === colName);
+        if (!col) throw new Error(`La columna '${colName}' no existe en '${table.name}'.`);
+        col.unique = true;
+        lastUpdatedTable = table.name;
+        return {
+          type: 'ddl',
+          command: 'ALTER_ADD_CONSTRAINT',
+          tableName: table.name,
+          message: `ALTER TABLE completado: restricción UNIQUE añadida a '${table.name}.${colName}'.`
+        };
+      }
+
+      // D) ADD [COLUMN] <col> <tipo> [restricciones]
+      const addColMatch = actionStr.match(/^ADD\s+(?:COLUMN\s+)?([\s\S]+)$/i);
+      if (addColMatch) {
+        const newCol = parseColumnDefinition(addColMatch[1]);
+        if (table.columns.some(c => c.name === newCol.name)) {
+          throw new Error(`La columna '${newCol.name}' ya existe en la tabla '${table.name}'.`);
+        }
+        table.columns.push(newCol);
+        // Rellenar filas existentes con el valor por defecto o NULL
+        table.rows.forEach(r => {
+          r[newCol.name] = newCol.defaultVal !== null ? newCol.defaultVal : null;
+        });
+        lastUpdatedTable = table.name;
+        return {
+          type: 'ddl',
+          command: 'ALTER_ADD',
+          tableName: table.name,
+          columnName: newCol.name,
+          message: `ALTER TABLE ADD completado: columna '${newCol.name}' (${newCol.type}) añadida a '${table.name}'.`
+        };
+      }
+
+      // E) DROP [COLUMN] <col>
+      const dropColMatch = actionStr.match(/^DROP\s+(?:COLUMN\s+)?(`?[a-zA-Z_][a-zA-Z0-9_]*`?)$/i);
+      if (dropColMatch) {
+        const colName = cleanIdent(dropColMatch[1]);
+        const idx = table.columns.findIndex(c => c.name === colName);
+        if (idx === -1) {
+          throw new Error(`No se puede eliminar: la columna '${colName}' no existe en la tabla '${table.name}'.`);
+        }
+        if (table.columns[idx].primaryKey) {
+          throw new Error(`Bloqueo forense: no debes eliminar la clave primaria '${colName}' de '${table.name}'.`);
+        }
+        table.columns.splice(idx, 1);
+        table.rows.forEach(r => { delete r[colName]; });
+        lastUpdatedTable = table.name;
+        return {
+          type: 'ddl',
+          command: 'ALTER_DROP',
+          tableName: table.name,
+          columnName: colName,
+          message: `ALTER TABLE DROP COLUMN completado: columna '${colName}' eliminada de '${table.name}'.`
+        };
+      }
+
+      // F) MODIFY [COLUMN] <col> <nuevo_tipo> [restricciones]
+      const modifyMatch = actionStr.match(/^MODIFY\s+(?:COLUMN\s+)?([\s\S]+)$/i);
+      if (modifyMatch) {
+        const updatedCol = parseColumnDefinition(modifyMatch[1]);
+        const idx = table.columns.findIndex(c => c.name === updatedCol.name);
+        if (idx === -1) {
+          throw new Error(`No se puede modificar: la columna '${updatedCol.name}' no existe en '${table.name}'.`);
+        }
+        // Preservar PK/FK previos si no se reespecifican
+        const prev = table.columns[idx];
+        table.columns[idx] = {
+          ...updatedCol,
+          primaryKey: updatedCol.primaryKey || prev.primaryKey,
+          fk: updatedCol.fk || prev.fk
+        };
+        lastUpdatedTable = table.name;
+        return {
+          type: 'ddl',
+          command: 'ALTER_MODIFY',
+          tableName: table.name,
+          columnName: updatedCol.name,
+          message: `ALTER TABLE MODIFY completado: columna '${updatedCol.name}' en '${table.name}' actualizada a ${updatedCol.type}.`
+        };
+      }
+
+      // G) CHANGE [COLUMN] <viejo_nombre> <nuevo_nombre> <tipo> [restricciones]
+      const changeMatch = actionStr.match(/^CHANGE\s+(?:COLUMN\s+)?(`?[a-zA-Z_][a-zA-Z0-9_]*`?)\s+([\s\S]+)$/i);
+      if (changeMatch) {
+        const oldName = cleanIdent(changeMatch[1]);
+        const updatedCol = parseColumnDefinition(changeMatch[2]);
+        const idx = table.columns.findIndex(c => c.name === oldName);
+        if (idx === -1) {
+          throw new Error(`No se puede cambiar: la columna '${oldName}' no existe en '${table.name}'.`);
+        }
+        const prev = table.columns[idx];
+        table.columns[idx] = {
+          ...updatedCol,
+          primaryKey: updatedCol.primaryKey || prev.primaryKey,
+          fk: updatedCol.fk || prev.fk
+        };
+        if (oldName !== updatedCol.name) {
+          table.rows.forEach(r => {
+            r[updatedCol.name] = r[oldName];
+            delete r[oldName];
+          });
+        }
+        lastUpdatedTable = table.name;
+        return {
+          type: 'ddl',
+          command: 'ALTER_CHANGE',
+          tableName: table.name,
+          columnName: updatedCol.name,
+          message: `ALTER TABLE CHANGE completado: '${oldName}' renombrada/modificada a '${updatedCol.name}' (${updatedCol.type}) en '${table.name}'.`
+        };
+      }
+
+      throw new Error(`Cláusula de ALTER TABLE no reconocida: "${actionStr}". Usa ADD COLUMN, MODIFY COLUMN, CHANGE COLUMN, DROP COLUMN o RENAME TO.`);
+    }
+
+    /**
+     * Manejador de SELECT con soporte para columnas, WHERE básico (=, !=, >, >=, <, <=, LIKE, AND) y JOIN simple.
+     */
+    function handleSelect(stmt) {
+      // Soporte opcional para INNER JOIN / JOIN simple
+      const joinMatch = stmt.match(
+        /^SELECT\s+([\s\S]+?)\s+FROM\s+(`?[a-zA-Z_][a-zA-Z0-9_]*`?)(?:\s+(?:AS\s+)?([a-zA-Z_][a-zA-Z0-9_]*))?\s+(?:INNER\s+)?JOIN\s+(`?[a-zA-Z_][a-zA-Z0-9_]*`?)(?:\s+(?:AS\s+)?([a-zA-Z_][a-zA-Z0-9_]*))?\s+ON\s+([^\s]+)\s*=\s*([^\s]+)(?:\s+WHERE\s+([\s\S]+))?$/i
+      );
+
+      if (joinMatch) {
+        const selectPart = joinMatch[1].trim();
+        const t1 = findTable(joinMatch[2]);
+        const alias1 = (joinMatch[3] || joinMatch[2]).toLowerCase();
+        const t2 = findTable(joinMatch[4]);
+        const alias2 = (joinMatch[5] || joinMatch[4]).toLowerCase();
+        if (!t1) throw new Error(`La tabla '${joinMatch[2]}' no existe.`);
+        if (!t2) throw new Error(`La tabla '${joinMatch[4]}' no existe.`);
+
+        const leftKey = joinMatch[6].split('.').pop().toLowerCase();
+        const rightKey = joinMatch[7].split('.').pop().toLowerCase();
+        const wherePart = joinMatch[8] ? joinMatch[8].trim() : null;
+
+        let combined = [];
+        for (const r1 of t1.rows) {
+          for (const r2 of t2.rows) {
+            const v1 = r1[leftKey] !== undefined ? r1[leftKey] : r1[rightKey];
+            const v2 = r2[rightKey] !== undefined ? r2[rightKey] : r2[leftKey];
+            if (v1 !== undefined && v1 == v2) {
+              const merged = {};
+              Object.keys(r1).forEach(k => { merged[k] = r1[k]; merged[`${alias1}.${k}`] = r1[k]; });
+              Object.keys(r2).forEach(k => { if (merged[k] === undefined) merged[k] = r2[k]; merged[`${alias2}.${k}`] = r2[k]; });
+              combined.push(merged);
+            }
+          }
+        }
+
+        if (wherePart) {
+          combined = filterRowsWhere(combined, wherePart);
+        }
+
+        let outCols;
+        if (selectPart === '*') {
+          outCols = [...t1.columns.map(c => c.name), ...t2.columns.map(c => c.name).filter(c => !t1.columns.some(x => x.name === c))];
+        } else {
+          outCols = selectPart.split(',').map(c => c.trim());
+        }
+
+        const displayCols = outCols.map(c => c.replace(/^.*\./, ''));
+        const outRows = combined.map(row => {
+          const obj = {};
+          outCols.forEach((c, idx) => {
+            const key = c.toLowerCase();
+            const shortKey = displayCols[idx].toLowerCase();
+            obj[displayCols[idx]] = row[key] !== undefined ? row[key] : (row[shortKey] !== undefined ? row[shortKey] : null);
+          });
+          return obj;
+        });
+
+        return {
+          type: 'table',
+          command: 'SELECT',
+          tableName: `${t1.name} JOIN ${t2.name}`,
+          columns: displayCols,
+          rows: outRows,
+          message: `${outRows.length} fila(s) devueltas (JOIN).`
+        };
+      }
+
+      // SELECT estándar sobre una tabla
+      const selMatch = stmt.match(
+        /^SELECT\s+([\s\S]+?)\s+FROM\s+(`?[a-zA-Z_][a-zA-Z0-9_]*`?)(?:\s+WHERE\s+([\s\S]+?))?(?:\s+ORDER\s+BY\s+([\s\S]+))?$/i
+      );
+      if (!selMatch) {
+        throw new Error(`Sintaxis de SELECT no válida. Ejemplo: SELECT * FROM empleados WHERE departamento = 'Ciberseguridad';`);
+      }
+
+      const selectColsRaw = selMatch[1].trim();
+      const table = findTable(selMatch[2]);
+      const wherePart = selMatch[3] ? selMatch[3].trim() : null;
+      const orderPart = selMatch[4] ? selMatch[4].trim() : null;
+
+      if (!table) {
+        throw new Error(`La tabla '${cleanIdent(selMatch[2])}' no existe en la base de datos.`);
+      }
+
+      let rows = [...table.rows];
+      if (wherePart) {
+        rows = filterRowsWhere(rows, wherePart);
+      }
+
+      if (orderPart) {
+        const [ordColRaw, ordDirRaw] = orderPart.split(/\s+/);
+        const ordCol = cleanIdent(ordColRaw);
+        const desc = ordDirRaw && ordDirRaw.toUpperCase() === 'DESC';
+        rows.sort((a, b) => {
+          if (a[ordCol] < b[ordCol]) return desc ? 1 : -1;
+          if (a[ordCol] > b[ordCol]) return desc ? -1 : 1;
+          return 0;
+        });
+      }
+
+      let cols;
+      if (selectColsRaw === '*') {
+        cols = table.columns.map(c => c.name);
+      } else {
+        cols = selectColsRaw.split(',').map(c => cleanIdent(c));
+        for (const c of cols) {
+          if (!table.columns.some(tc => tc.name === c)) {
+            throw new Error(`La columna '${c}' no existe en la tabla '${table.name}'.`);
+          }
+        }
+      }
+
+      const projected = rows.map(r => {
+        const obj = {};
+        cols.forEach(c => { obj[c] = r[c] !== undefined ? r[c] : null; });
+        return obj;
+      });
+
+      return {
+        type: 'table',
+        command: 'SELECT',
+        tableName: table.name,
+        columns: cols,
+        rows: projected,
+        message: `${projected.length} fila(s) en '${table.name}'.`
+      };
+    }
+
+    /**
+     * Evalúa condiciones WHERE simples unidas por AND.
+     */
+    function filterRowsWhere(rows, whereStr) {
+      const conditions = whereStr.split(/\s+AND\s+/i);
+      return rows.filter(row => {
+        return conditions.every(cond => {
+          const m = cond.trim().match(/^(`?[a-zA-Z0-9_.]+`?)\s*(=|!=|<>|>=|<=|>|<|LIKE)\s*('[^']*'|"[^"]*"|[0-9.\-]+)$/i);
+          if (!m) {
+            throw new Error(`Condición WHERE no soportada: "${cond.trim()}". Usa operadores =, !=, >, >=, <, <= o LIKE.`);
+          }
+          const rawField = m[1].replace(/`/g, '').toLowerCase();
+          const shortField = rawField.split('.').pop();
+          const op = m[2].toUpperCase();
+          let val = m[3].replace(/^['"]|['"]$/g, '');
+          const cell = row[rawField] !== undefined ? row[rawField] : row[shortField];
+
+          if (cell === null || cell === undefined) return false;
+
+          const numCell = Number(cell);
+          const numVal = Number(val);
+          const bothNumeric = !isNaN(numCell) && !isNaN(numVal) && val !== '';
+
+          switch (op) {
+            case '=': return bothNumeric ? numCell === numVal : String(cell).toLowerCase() === val.toLowerCase();
+            case '!=':
+            case '<>': return bothNumeric ? numCell !== numVal : String(cell).toLowerCase() !== val.toLowerCase();
+            case '>': return bothNumeric ? numCell > numVal : String(cell) > val;
+            case '>=': return bothNumeric ? numCell >= numVal : String(cell) >= val;
+            case '<': return bothNumeric ? numCell < numVal : String(cell) < val;
+            case '<=': return bothNumeric ? numCell <= numVal : String(cell) <= val;
+            case 'LIKE': {
+              const regexStr = '^' + val.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/%/g, '.*').replace(/_/g, '.') + '$';
+              return new RegExp(regexStr, 'i').test(String(cell));
+            }
+            default: return false;
+          }
+        });
+      });
+    }
+
+    /*************************************************************************
+     * 3. VALIDACIÓN PROGRESIVA DE MISIONES E INYECCIÓN DE PISTAS FORENSES
+     *************************************************************************/
+
+    /**
+     * Inserta una nueva pista en pistas_forenses si no existe ya para esa misión.
+     */
+    function addForensicClue(missionId, text) {
+      const pf = db.pistas_forenses;
+      if (!pf) return;
+      if (pf.rows.some(r => r.mision === missionId)) return;
+      pf.rows.push({
+        id: pf.autoIncrement++,
+        mision: missionId,
+        mensaje: text
+      });
+    }
+
+    /**
+     * Comprueba tras cada consulta si se ha superado la misión activa (o misiones).
+     */
+    function checkMissionsProgress(lastResult) {
+      let newlyCompleted = [];
+
+      // Misión 1: SHOW TABLES o SELECT sobre pistas_forenses
+      if (!completedMissions.has(1)) {
+        if (lastResult && (lastResult.command === 'SHOW_TABLES' || (lastResult.command === 'SELECT' && lastResult.tableName === 'pistas_forenses'))) {
+          completedMissions.add(1);
+          newlyCompleted.push(1);
+        }
+      }
+
+      // Misión 2: CREATE TABLE evidencias (id INT PK AI, codigo VARCHAR NOT NULL UNIQUE, descripcion TEXT)
+      if (!completedMissions.has(2) && db.evidencias) {
+        const ev = db.evidencias;
+        const cId = ev.columns.find(c => c.name === 'id');
+        const cCod = ev.columns.find(c => c.name === 'codigo');
+        const cDesc = ev.columns.find(c => c.name === 'descripcion');
+
+        const missingIssues = [];
+        if (!cId) missingIssues.push("falta columna 'id'");
+        else {
+          if (!cId.type.startsWith('INT')) missingIssues.push("'id' debe ser INT");
+          if (!cId.primaryKey) missingIssues.push("'id' debe ser PRIMARY KEY");
+          if (!cId.autoIncrement) missingIssues.push("'id' debe tener AUTO_INCREMENT");
+        }
+        if (!cCod) missingIssues.push("falta columna 'codigo'");
+        else {
+          if (!cCod.type.startsWith('VARCHAR')) missingIssues.push("'codigo' debe ser VARCHAR(20)");
+          if (cCod.nullable) missingIssues.push("'codigo' debe ser NOT NULL");
+          if (!cCod.unique) missingIssues.push("'codigo' debe ser UNIQUE");
+        }
+        if (!cDesc) missingIssues.push("falta columna 'descripcion'");
+        else if (cDesc.type !== 'TEXT') missingIssues.push("'descripcion' debe ser TEXT");
+
+        if (missingIssues.length === 0) {
+          completedMissions.add(2);
+          newlyCompleted.push(2);
+          // Inyectar evidencia automática
+          ev.rows.push({
+            id: ev.autoIncrement++,
+            codigo: 'EV-001',
+            descripcion: 'El saboteador pertenece a un departamento técnico (Sistemas, Desarrollo o Ciberseguridad) y operó desde la subred interna comprometida 10.0.99.x.'
+          });
+          addForensicClue(2, '[BÓVEDA RESTAURADA] Evidencia EV-001 recuperada: el atacante pertenece a un departamento técnico y usó la subred interna 10.0.99.x. Ahora añade nivel_acceso a empleados.');
+        } else if (lastResult && lastResult.command === 'CREATE_TABLE' && lastResult.tableName === 'evidencias') {
+          showToast('Tabla creada, pero revisa los requisitos: ' + missingIssues.join(', ') + '. Puedes ajustarla con ALTER TABLE o borrarla con DROP TABLE.', 'warning');
+        }
+      }
+
+      // Misión 3: ALTER TABLE empleados ADD COLUMN nivel_acceso INT
+      if (!completedMissions.has(3) && db.empleados) {
+        const col = db.empleados.columns.find(c => c.name === 'nivel_acceso');
+        if (col && col.type.startsWith('INT')) {
+          completedMissions.add(3);
+          newlyCompleted.push(3);
+          // Poblar niveles reales de autorización
+          const levels = { 1: 3, 2: 5, 3: 4, 4: 2, 5: 5 };
+          db.empleados.rows.forEach(r => {
+            r.nivel_acceso = levels[r.id] ?? 1;
+          });
+          addForensicClue(3, '[AUTORIZACIONES CARGADAS] Niveles de acceso restaurados en empleados. Solo usuarios con nivel_acceso >= 4 poseen permisos DDL en producción.');
+        }
+      }
+
+      // Misión 4: ALTER TABLE accesos_servidor MODIFY COLUMN ip_origen VARCHAR(45) (o >= 15)
+      if (!completedMissions.has(4) && db.accesos_servidor) {
+        const col = db.accesos_servidor.columns.find(c => c.name === 'ip_origen');
+        if (col) {
+          const m = col.type.match(/^VARCHAR\((\d+)\)$/i);
+          if (m && parseInt(m[1], 10) >= 15) {
+            completedMissions.add(4);
+            newlyCompleted.push(4);
+            // Restaurar IPs completas
+            const fullIps = {
+              1: '192.168.1.14',
+              2: '10.0.99.42',
+              3: '10.0.99.88',
+              4: '10.0.12.19',
+              5: '10.0.99.51',
+              6: '10.0.99.88'
+            };
+            db.accesos_servidor.rows.forEach(r => {
+              if (fullIps[r.id]) r.ip_origen = fullIps[r.id];
+            });
+            addForensicClue(4, '[IPS RESTAURADAS] Direcciones IP recuperadas en accesos_servidor. El sabotaje procedió de la subred 10.0.99.x.');
+          }
+        }
+      }
+
+      // Misión 5: ALTER TABLE accesos_servidor DROP COLUMN dato_basura
+      if (!completedMissions.has(5) && db.accesos_servidor) {
+        const hasBasura = db.accesos_servidor.columns.some(c => c.name === 'dato_basura');
+        if (!hasBasura) {
+          completedMissions.add(5);
+          newlyCompleted.push(5);
+          addForensicClue(5, '[FIREWALL SINCRONIZADO] Columna corrupta eliminada. Confirmado: el ataque se ejecutó EXACTAMENTE a las 03:14 AM por alguien con nivel_acceso >= 4.');
+          if (db.evidencias) {
+            db.evidencias.rows.push({
+              id: db.evidencias.autoIncrement++,
+              codigo: 'EV-002',
+              descripcion: 'Marca temporal exacta del sabotaje: 03:14 AM. Requiere privilegios nivel_acceso >= 4.'
+            });
+          }
+        }
+      }
+
+      // Misión 6: TRUNCATE TABLE logs_temporales (tabla existe Y tiene 0 filas Y fue truncada)
+      if (!completedMissions.has(6)) {
+        if (lastResult && lastResult.command === 'TRUNCATE' && lastResult.tableName === 'logs_temporales' && db.logs_temporales && db.logs_temporales.rows.length === 0) {
+          completedMissions.add(6);
+          newlyCompleted.push(6);
+          addForensicClue(6, '[LOGS PURGADOS] logs_temporales vaciada conservando su estructura. El escáner forense detecta la tabla maliciosa puerta_trasera_x99 lista para ser eliminada.');
+        }
+      }
+
+      // Misión 7: DROP TABLE puerta_trasera_x99
+      if (!completedMissions.has(7)) {
+        if (!db.puerta_trasera_x99) {
+          completedMissions.add(7);
+          newlyCompleted.push(7);
+          addForensicClue(7, '[PUERTA TRASERA ELIMINADA] ¡Todas las reparaciones DDL completadas! Consulta empleados y accesos_servidor con SELECT para hallar al único sospechoso técnico con nivel_acceso >= 4 que accedió a las 03:14 AM desde 10.0.99.x.');
+          if (db.evidencias) {
+            db.evidencias.rows.push({
+              id: db.evidencias.autoIncrement++,
+              codigo: 'EV-003',
+              descripcion: 'Orden de detención desbloqueada. Cruza empleados y accesos_servidor para emitir el veredicto.'
+            });
+          }
+        }
+      }
+
+      // Actualizar índice de misión activa al primer reto no completado
+      const nextIdx = MISSIONS.findIndex(m => !completedMissions.has(m.id));
+      currentMissionIndex = nextIdx === -1 ? MISSIONS.length : nextIdx;
+
+      // Notificar misiones completadas
+      newlyCompleted.forEach(mId => {
+        const mObj = MISSIONS.find(x => x.id === mId);
+        showToast(`¡Misión ${mId} completada! (${mObj.tag}) — Nuevas pistas forenses desbloqueadas.`, 'success');
+      });
+    }
+
+    /*************************************************************************
+     * 4. RENDERIZADO DE INTERFAZ (ERD, MISIONES, CONSOLA, ACUSACIÓN)
+     *************************************************************************/
+
+    /**
+     * Renderiza las tarjetas de tablas del Visor de Esquema (ERD).
+     */
+    function renderERD() {
+      const container = document.getElementById('erd-container');
+      container.innerHTML = '';
+
+      const tables = Object.values(db);
+      if (tables.length === 0) {
+        container.innerHTML = `<div class="col-span-full text-center text-xs text-slate-500 py-6 font-mono">No hay tablas en la base de datos.</div>`;
+        return;
+      }
+
+      tables.forEach(table => {
+        const isUpdated = lastUpdatedTable === table.name;
+        const borderClass = table.malicious
+          ? 'border-rose-500/60 bg-rose-950/20'
+          : (table.overloaded && table.rows.length > 0
+            ? 'border-amber-500/60 bg-amber-950/15'
+            : 'border-slate-700 bg-slate-900/90');
+
+        const card = document.createElement('div');
+        card.className = `rounded-xl border ${borderClass} overflow-hidden flex flex-col transition hover:border-slate-500 ${isUpdated ? 'table-updated' : ''}`;
+
+        // Cabecera de tabla
+        const statusDot = table.malicious
+          ? `<span class="w-2 h-2 rounded-full bg-rose-500 animate-ping" title="Tabla maliciosa"></span>`
+          : (table.overloaded && table.rows.length > 0
+            ? `<span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse" title="Tabla saturada"></span>`
+            : `<span class="w-2 h-2 rounded-full bg-emerald-400"></span>`);
+
+        let colsHtml = table.columns.map(col => {
+          let badges = '';
+          if (col.primaryKey) badges += `<span class="px-1 py-0.2 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[9px] font-bold">PK</span>`;
+          if (col.fk) badges += `<span class="px-1 py-0.2 rounded bg-sky-500/20 text-sky-300 border border-sky-500/30 text-[9px] font-bold" title="FK -> ${col.fk.table}(${col.fk.column})">FK</span>`;
+          if (col.unique) badges += `<span class="px-1 py-0.2 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30 text-[9px] font-bold">UQ</span>`;
+          if (!col.nullable && !col.primaryKey) badges += `<span class="px-1 py-0.2 rounded bg-slate-700 text-slate-300 text-[9px]">NN</span>`;
+
+          return `
+            <div class="flex items-center justify-between gap-1.5 py-1 px-2.5 text-[11px] font-mono border-t border-slate-800/80 hover:bg-slate-800/50">
+              <div class="flex items-center gap-1.5 truncate">
+                <span class="${col.name === 'dato_basura' ? 'text-rose-400 line-through decoration-rose-500/60' : 'text-slate-200'} truncate">${col.name}</span>
+                ${badges}
+              </div>
+              <span class="text-[10px] ${col.name === 'ip_origen' && col.type === 'VARCHAR(5)' ? 'text-amber-400 font-bold' : 'text-slate-400'} shrink-0">${col.type}</span>
+            </div>
+          `;
+        }).join('');
+
+        card.innerHTML = `
+          <div class="px-2.5 py-2 bg-slate-800/90 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 min-w-0">
+              ${statusDot}
+              <span class="font-mono font-bold text-xs text-white truncate" title="${table.name}">${table.name}</span>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <span class="px-1.5 py-0.5 rounded-md text-[10px] font-mono ${table.overloaded && table.rows.length > 0 ? 'bg-amber-500/20 text-amber-300' : 'bg-slate-900 text-slate-400'}">
+                ${table.rows.length} filas
+              </span>
+              <button onclick="runQuickSelect('${table.name}')" title="SELECT * FROM ${table.name}" class="p-1 rounded hover:bg-slate-700 text-emerald-400 transition cursor-pointer">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+              </button>
+              <button onclick="runQuickDesc('${table.name}')" title="DESCRIBE ${table.name}" class="p-1 rounded hover:bg-slate-700 text-amber-400 transition cursor-pointer">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 6.75h12M8.25 12h12m-12 5.25h12M3.75 6.75h.007v.008H3.75V6.75zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zM3.75 12h.007v.008H3.75V12zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm-.375 5.25h.007v.008H3.75v-.008zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+                </svg>
+              </button>
+            </div>
+          </div>
+          <div class="flex-1">${colsHtml}</div>
+        `;
+
+        container.appendChild(card);
+      });
+    }
+
+    /**
+     * Renderiza el panel de misiones, barra de progreso y panel de acusación.
+     */
+    function renderMissions() {
+      const doneCount = completedMissions.size;
+      const total = MISSIONS.length;
+      const pct = Math.round((doneCount / total) * 100);
+
+      document.getElementById('header-progress-text').textContent = `${doneCount}/${total}`;
+      document.getElementById('missions-counter').textContent = `${doneCount} / ${total} completadas`;
+      document.getElementById('progress-bar').style.width = `${pct}%`;
+
+      // 1. Misión activa destacada
+      const activeBox = document.getElementById('active-mission-box');
+      if (doneCount === total) {
+        activeBox.innerHTML = `
+          <div class="flex items-start gap-3">
+            <div class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 shrink-0 text-lg">
+              ✔
+            </div>
+            <div>
+              <span class="text-[10px] font-mono uppercase tracking-wider font-bold text-emerald-400">Todas las misiones DDL superadas</span>
+              <h3 class="text-sm font-bold text-white mt-0.5">¡Esquema 100% restaurado!</h3>
+              <p class="text-xs text-slate-300 mt-1 leading-relaxed">
+                Ahora investiga con <code class="font-mono text-emerald-300">SELECT</code> las tablas <code class="font-mono text-amber-300">empleados</code> y <code class="font-mono text-amber-300">accesos_servidor</code> para descubrir al saboteador y emitir la orden de detención abajo.
+              </p>
+            </div>
+          </div>
+        `;
+      } else {
+        const m = MISSIONS[currentMissionIndex];
+        const hLevel = hintLevelForMission[m.id] || 0;
+
+        let hintHtml = '';
+        if (hLevel >= 1) {
+          hintHtml += `
+            <div class="mt-2.5 p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200 animate-fade-up">
+              <strong class="text-amber-400">💡 Pista Conceptual:</strong> ${m.hint1}
+            </div>
+          `;
+        }
+        if (hLevel >= 2) {
+          hintHtml += `
+            <div class="mt-2 p-2.5 rounded-xl bg-slate-950 border border-emerald-500/30 text-xs animate-fade-up">
+              <div class="flex items-center justify-between mb-1">
+                <strong class="text-emerald-400 font-mono">🧩 Plantilla de Sintaxis MySQL:</strong>
+                <button onclick="copyHintToEditor(${m.id})" class="text-[11px] font-mono text-amber-300 hover:underline cursor-pointer">Cargar en editor</button>
+              </div>
+              <pre class="font-mono text-emerald-300 whitespace-pre-wrap text-[11px]">${escapeHtml(m.hint2)}</pre>
+            </div>
+          `;
+        }
+
+        const hintBtnLabel = hLevel === 0 ? 'Pedir Pista (Nivel 1)' : (hLevel === 1 ? 'Ver Plantilla SQL (Nivel 2)' : 'Pistas mostradas');
+
+        activeBox.innerHTML = `
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <span class="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">
+              MISIÓN ${m.id} · ${m.tag}
+            </span>
+            <button
+              onclick="requestHint(${m.id})"
+              ${hLevel >= 2 ? 'disabled' : ''}
+              class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition flex items-center gap-1 ${hLevel >= 2 ? 'bg-slate-800 text-slate-500 cursor-not-allowed' : 'bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 cursor-pointer'}"
+            >
+              <span>💡</span> ${hintBtnLabel}
+            </button>
+          </div>
+          <h3 class="text-sm font-bold text-white">${m.title}</h3>
+          <p class="text-xs text-slate-300 mt-1 leading-relaxed">${m.description}</p>
+          <div class="mt-2 p-2 rounded-lg bg-slate-950/70 border border-slate-700/80 text-xs text-slate-200">
+            <strong class="text-emerald-400">Objetivo:</strong> ${m.objective}
+          </div>
+          ${hintHtml}
+        `;
+      }
+
+      // 2. Lista de todas las misiones
+      const listEl = document.getElementById('missions-list');
+      listEl.innerHTML = MISSIONS.map((m, idx) => {
+        const isDone = completedMissions.has(m.id);
+        const isActive = idx === currentMissionIndex;
+        const rowStyle = isDone
+          ? 'bg-emerald-950/30 border-emerald-500/30 text-emerald-300'
+          : (isActive
+            ? 'bg-amber-500/10 border-amber-500/50 text-white'
+            : 'bg-slate-900/60 border-slate-800 text-slate-400');
+
+        return `
+          <div class="px-3 py-2 rounded-xl border ${rowStyle} flex items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-mono font-bold shrink-0 ${isDone ? 'bg-emerald-500 text-slate-950' : (isActive ? 'bg-amber-400 text-slate-950' : 'bg-slate-800 text-slate-500')}">
+                ${isDone ? '✓' : m.id}
+              </span>
+              <span class="truncate font-medium">${m.title}</span>
+            </div>
+            <span class="text-[10px] font-mono shrink-0 opacity-80">${m.tag}</span>
+          </div>
+        `;
+      }).join('');
+
+      // 3. Panel de Acusación
+      const badge = document.getElementById('accusation-status-badge');
+      const locked = document.getElementById('accusation-locked');
+      const unlocked = document.getElementById('accusation-unlocked');
+      const panel = document.getElementById('accusation-panel');
+
+      if (doneCount === total) {
+        badge.textContent = 'DESBLOQUEADO';
+        badge.className = 'text-[11px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+        locked.classList.add('hidden');
+        unlocked.classList.remove('hidden');
+        panel.classList.add('border-amber-500/60');
+      } else {
+        badge.textContent = `BLOQUEADO (${doneCount}/${total})`;
+        badge.className = 'text-[11px] font-mono px-2 py-0.5 rounded-full bg-slate-900 text-slate-400 border border-slate-700';
+        locked.classList.remove('hidden');
+        unlocked.classList.add('hidden');
+        panel.classList.remove('border-amber-500/60');
+      }
+    }
+
+    /**
+     * Renderiza el resultado de la consulta en la Consola de Salida.
+     */
+    function renderConsoleResult(sqlRaw, resultsOrError, isError = false) {
+      const consoleEl = document.getElementById('console-output');
+      document.getElementById('query-stats-badge').textContent = `Consultas: ${stats.queriesExecuted}`;
+
+      if (isError) {
+        consoleEl.innerHTML = `
+          <div class="text-slate-400 text-xs border-b border-slate-800 pb-2">
+            <span class="text-amber-400">mysql&gt;</span> ${escapeHtml(sqlRaw)}
+          </div>
+          <div class="p-3.5 rounded-xl bg-rose-950/40 border border-rose-500/40 text-rose-200 animate-fade-up">
+            <div class="font-bold text-rose-400 mb-1 flex items-center gap-1.5">
+              <span>✖</span> Error de SQL
+            </div>
+            <div class="text-xs leading-relaxed">${escapeHtml(resultsOrError)}</div>
+          </div>
+        `;
+        return;
+      }
+
+      let html = `
+        <div class="text-slate-400 text-xs border-b border-slate-800 pb-2">
+          <span class="text-emerald-400">mysql&gt;</span> ${escapeHtml(sqlRaw)}
+        </div>
+      `;
+
+      resultsOrError.forEach(res => {
+        if (!res) return;
+
+        if (res.type === 'warning') {
+          html += `
+            <div class="p-3.5 rounded-xl bg-amber-950/40 border border-amber-500/50 text-amber-200 space-y-2.5 animate-fade-up">
+              <div class="font-bold text-amber-400 flex items-center gap-1.5">
+                <span>⚠</span> Advertencia Didáctica (DROP vs TRUNCATE)
+              </div>
+              <p class="text-xs leading-relaxed">${escapeHtml(res.message)}</p>
+              ${res.showRestoreLogsBtn ? `
+                <button onclick="restoreLogsTemporales()" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs cursor-pointer">
+                  Restaurar tabla logs_temporales
+                </button>
+              ` : ''}
+            </div>
+          `;
+        } else if (res.type === 'ddl') {
+          html += `
+            <div class="p-3.5 rounded-xl bg-emerald-950/35 border border-emerald-500/40 text-emerald-200 animate-fade-up">
+              <div class="font-bold text-emerald-400 mb-1 flex items-center gap-1.5">
+                <span>✔</span> Query OK
+              </div>
+              <div class="text-xs leading-relaxed">${escapeHtml(res.message)}</div>
+            </div>
+          `;
+        } else if (res.type === 'table') {
+          html += `<div class="text-xs text-emerald-400 font-semibold">✔ ${escapeHtml(res.message)}</div>`;
+          if (res.rows.length === 0) {
+            html += `<div class="p-3 rounded-xl bg-slate-900 border border-slate-800 text-slate-400 text-xs italic">Empty set (0 rows) — La tabla no contiene registros actualmente.</div>`;
+          } else {
+            const thead = res.columns.map(c => `<th class="px-3 py-2 text-left text-[11px] font-bold uppercase tracking-wider text-amber-300 bg-slate-800/90 border-b border-slate-700 whitespace-nowrap">${escapeHtml(c)}</th>`).join('');
+            const tbody = res.rows.map((row, idx) => {
+              const cells = res.columns.map(c => {
+                const val = row[c];
+                const display = val === null || val === undefined
+                  ? `<span class="text-slate-500 italic">NULL</span>`
+                  : escapeHtml(String(val));
+                return `<td class="px-3 py-2 text-xs text-slate-200 border-b border-slate-800/80 ${String(val).length > 45 ? 'min-w-[260px]' : 'whitespace-nowrap'}">${display}</td>`;
+              }).join('');
+              return `<tr class="${idx % 2 === 0 ? 'bg-slate-900/50' : 'bg-slate-900/20'} hover:bg-slate-800/60 transition">${cells}</tr>`;
+            }).join('');
+
+            html += `
+              <div class="overflow-x-auto rounded-xl border border-slate-700/80 animate-fade-up">
+                <table class="w-full border-collapse text-left">
+                  <thead><tr>${thead}</tr></thead>
+                  <tbody>${tbody}</tbody>
+                </table>
+              </div>
+            `;
+          }
+        }
+      });
+
+      consoleEl.innerHTML = html;
+      consoleEl.scrollTop = 0;
+    }
+
+    /*************************************************************************
+     * 5. CONTROLADORES DE ACCIONES DE USUARIO
+     *************************************************************************/
+
+    /**
+     * Lee el SQL del editor, lo ejecuta sentencia a sentencia y actualiza la UI.
+     */
+    function executeFromEditor() {
+      const editor = document.getElementById('sql-editor');
+      const raw = editor.value;
+      const cleaned = sanitizeSQL(raw);
+
+      if (!cleaned) {
+        renderConsoleResult('', 'Escribe una consulta SQL antes de ejecutar.', true);
+        return;
+      }
+
+      // Permitir múltiples sentencias separadas por punto y coma
+      const statements = cleaned.split(';').map(s => s.trim()).filter(Boolean);
+      const results = [];
+      stats.queriesExecuted++;
+      lastUpdatedTable = null;
+
+      try {
+        for (const stmt of statements) {
+          const res = executeSingleStatement(stmt);
+          if (res) {
+            results.push(res);
+            checkMissionsProgress(res);
+          }
+        }
+        renderConsoleResult(raw.trim(), results, false);
+        renderERD();
+        renderMissions();
+      } catch (err) {
+        renderConsoleResult(raw.trim(), err.message || 'Error inesperado al ejecutar SQL.', true);
+        renderERD();
+        renderMissions();
+      }
+    }
+
+    function clearEditor() {
+      const ed = document.getElementById('sql-editor');
+      ed.value = '';
+      ed.focus();
+    }
+
+    function insertQuickQuery(sql) {
+      const ed = document.getElementById('sql-editor');
+      ed.value = sql;
+      executeFromEditor();
+    }
+
+    function runQuickSelect(tableName) {
+      insertQuickQuery(`SELECT * FROM ${tableName};`);
+    }
+
+    function runQuickDesc(tableName) {
+      insertQuickQuery(`DESCRIBE ${tableName};`);
+    }
+
+    /**
+     * Restaura específicamente logs_temporales si el usuario la borró con DROP TABLE por error.
+     */
+    function restoreLogsTemporales() {
+      const spamLogs = [];
+      for (let i = 1; i <= 15; i++) {
+        spamLogs.push({
+          id: i,
+          evento: `FLOOD_SPAM_OVERLOAD_PKT_#${String(i).padStart(3, '0')}_SATURACION`,
+          fecha: `2026-11-24 03:14:${String(10 + i).padStart(2, '0')}`
+        });
+      }
+      db.logs_temporales = {
+        name: 'logs_temporales',
+        autoIncrement: 16,
+        overloaded: true,
+        columns: [
+          { name: 'id', type: 'INT', nullable: false, primaryKey: true, autoIncrement: true, unique: false, defaultVal: null, fk: null },
+          { name: 'evento', type: 'VARCHAR(100)', nullable: false, primaryKey: false, autoIncrement: false, unique: false, defaultVal: null, fk: null },
+          { name: 'fecha', type: 'VARCHAR(20)', nullable: false, primaryKey: false, autoIncrement: false, unique: false, defaultVal: null, fk: null }
+        ],
+        rows: spamLogs
+      };
+      lastUpdatedTable = 'logs_temporales';
+      renderERD();
+      showToast('Tabla logs_temporales restaurada. Ahora vacíala usando TRUNCATE TABLE logs_temporales;', 'info');
+    }
+
+    /**
+     * Sistema de pistas en 2 niveles.
+     */
+    function requestHint(missionId) {
+      const current = hintLevelForMission[missionId] || 0;
+      if (current < 2) {
+        hintLevelForMission[missionId] = current + 1;
+        stats.hintsUsed++;
+        renderMissions();
+      }
+    }
+
+    function copyHintToEditor(missionId) {
+      const m = MISSIONS.find(x => x.id === missionId);
+      if (!m) return;
+      const ed = document.getElementById('sql-editor');
+      ed.value = m.hint2;
+      ed.focus();
+      showToast('Plantilla cargada en el editor SQL.', 'info');
+    }
+
+    /**
+     * Evalúa la acusación final del estudiante.
+     */
+    function submitAccusation() {
+      const select = document.getElementById('suspect-select');
+      const feedback = document.getElementById('accusation-feedback');
+      const chosen = select.value;
+
+      if (!chosen) {
+        feedback.className = 'text-xs rounded-xl p-3 border bg-amber-950/40 border-amber-500/40 text-amber-200';
+        feedback.textContent = 'Selecciona un empleado de la lista antes de emitir la orden.';
+        feedback.classList.remove('hidden');
+        return;
+      }
+
+      if (chosen === 'Marcos Soto') {
+        stats.caseSolved = true;
+        feedback.className = 'text-xs rounded-xl p-3 border bg-emerald-950/40 border-emerald-500/40 text-emerald-300 font-semibold';
+        feedback.textContent = '✔ ¡Orden confirmada! Marcos Soto ha sido detenido.';
+        feedback.classList.remove('hidden');
+        openVictoryModal();
+      } else {
+        // Dar una pista deductiva personalizada según el sospechoso erróneo
+        const cluesBySuspect = {
+          'Elena Vance': 'Elena Vance accedió a las 03:14 AM desde 10.0.99.42, pero revisa su nivel_acceso en la tabla empleados: ¿es >= 4?',
+          'Clara Méndez': 'Clara Méndez tiene nivel_acceso = 4, pero revisa su departamento, hora_acceso e ip_origen en accesos_servidor.',
+          'Héctor Ruiz': 'Héctor Ruiz accedió a las 03:14 AM, pero revisa su nivel_acceso y su dirección ip_origen (no pertenece a 10.0.99.x).',
+          'Sofía Navarro': 'Sofía Navarro es de Ciberseguridad con nivel_acceso = 5 y subred 10.0.99.x, pero comprueba su hora_acceso exacta.'
+        };
+        feedback.className = 'text-xs rounded-xl p-3 border bg-rose-950/40 border-rose-500/40 text-rose-200';
+        feedback.innerHTML = `<strong>✖ Sospechoso incorrecto:</strong> ${cluesBySuspect[chosen] || 'Vuelve a cruzar empleados y accesos_servidor con SELECT.'}`;
+        feedback.classList.remove('hidden');
+      }
+    }
+
+    /*************************************************************************
+     * 6. MODALES, NOTIFICACIONES TOAST Y UTILIDADES
+     *************************************************************************/
+
+    function openCheatsheetModal() {
+      document.getElementById('cheatsheet-modal').classList.remove('hidden');
+    }
+    function closeCheatsheetModal() {
+      document.getElementById('cheatsheet-modal').classList.add('hidden');
+    }
+
+    function openResetModal() {
+      document.getElementById('reset-modal').classList.remove('hidden');
+    }
+    function closeResetModal() {
+      document.getElementById('reset-modal').classList.add('hidden');
+    }
+
+    function confirmResetGame() {
+      closeResetModal();
+      closeVictoryModal();
+      initDatabase();
+      document.getElementById('sql-editor').value = 'SHOW TABLES;';
+      document.getElementById('suspect-select').value = '';
+      document.getElementById('accusation-feedback').classList.add('hidden');
+      document.getElementById('query-stats-badge').textContent = 'Consultas: 0';
+      document.getElementById('console-output').innerHTML = `
+        <div class="text-slate-400">
+          <span class="text-emerald-400">mysql&gt;</span> Base de datos reiniciada al estado inicial del sabotaje.<br/>
+          <span class="text-slate-500">Ejecuta SHOW TABLES; para comenzar de nuevo.</span>
+        </div>
+      `;
+      renderERD();
+      renderMissions();
+      showToast('Base de datos y progreso reiniciados.', 'info');
+    }
+
+    function openVictoryModal() {
+      document.getElementById('stat-queries').textContent = stats.queriesExecuted;
+      document.getElementById('stat-hints').textContent = stats.hintsUsed;
+
+      let rank = 'Arquitecta DDL Jr.';
+      if (stats.hintsUsed === 0) rank = 'Maestra Forense';
+      else if (stats.hintsUsed <= 3) rank = 'Analista Senior';
+      document.getElementById('stat-rank').textContent = rank;
+
+      document.getElementById('victory-modal').classList.remove('hidden');
+    }
+    function closeVictoryModal() {
+      document.getElementById('victory-modal').classList.add('hidden');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'bg-emerald-950/95 border-emerald-500/60 text-emerald-200',
+        warning: 'bg-amber-950/95 border-amber-500/60 text-amber-200',
+        info: 'bg-slate-800/95 border-slate-600 text-slate-200'
+      };
+      const icon = type === 'success' ? '✔' : (type === 'warning' ? '⚠' : 'ℹ');
+
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-2xl text-xs font-medium flex items-start gap-2 animate-fade-up ${colors[type] || colors.info}`;
+      toast.innerHTML = `<span class="font-bold">${icon}</span><span>${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.3s ease';
+        setTimeout(() => toast.remove(), 300);
+      }, 4500);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    /*************************************************************************
+     * 7. INICIALIZACIÓN Y ATAJOS DE TECLADO
+     *************************************************************************/
+    document.addEventListener('DOMContentLoaded', () => {
+      initDatabase();
+      renderERD();
+      renderMissions();
+
+      const editor = document.getElementById('sql-editor');
+      editor.addEventListener('keydown', (e) => {
+        // Ctrl+Enter o Cmd+Enter para ejecutar SQL
+        if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+          e.preventDefault();
+          executeFromEditor();
+        }
+        // Tab inserta 2 espacios para escribir CREATE TABLE cómodamente
+        if (e.key === 'Tab') {
+          e.preventDefault();
+          const start = editor.selectionStart;
+          const end = editor.selectionEnd;
+          editor.value = editor.value.substring(0, start) + '  ' + editor.value.substring(end);
+          editor.selectionStart = editor.selectionEnd = start + 2;
+        }
+      });
+
+      // Cerrar modales con tecla Escape
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeCheatsheetModal();
+          closeResetModal();
+          closeVictoryModal();
+        }
+      });
+    });
+  </script>
+</body>
+</html>
